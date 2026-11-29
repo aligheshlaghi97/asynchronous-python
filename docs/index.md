@@ -55,7 +55,7 @@ this repository has you covered.
 5. * **Advanced Techniques**
      - Error handling and exception propagation in async Python
      - Chaining coroutines using callback and event to compose more complex async workflows
-     - asyncio Queue and consumer-producer workflows
+     - asyncio Queue and producer-consumer workflows
      - asyncio Future
 
 6. * **Exploring Features of New Python Versions**
