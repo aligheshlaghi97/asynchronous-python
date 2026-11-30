@@ -25,10 +25,12 @@ Below you can see a similar example (with some minor changes) from Jason Brownle
 # ex_4_1
 {% include_relative ex_4_1.py %}
 ```
-In above example, variable `value` must be `10000` but it's `1` in the end.
+In the example above, variable `value` must be `10000` but it's `1` in the end.
 This race condition happens due to suspending the `task` coroutine using `asyncio.sleep` for 0.01s.
+Asyncio tasks share one thread, so they overlap at that `await`, and every task writes `1`.
 
 ## Synchronization primitives: locks, semaphores, and barriers
+These primitives are not thread-safe. On a free-threaded Python 3.14 build, coordinate OS threads with the `threading` module.
 ### Locks
 To solve the problem above, we can use `asyncio.Lock`.
 [An asyncio lock can be used to guarantee exclusive access to a shared resource.](https://docs.python.org/3/library/asyncio-sync.html#asyncio.Lock)
@@ -40,6 +42,7 @@ We can use such a syntax to use locks:
 ```
 As provided in ex_4_2, a lock is created inside `main` and passed to the `task` coroutine. 
 For a fast response, the 0.01s delay is decreased to 0.
+`await asyncio.sleep(0)` still yields. The lock is what makes `value` `10000`.
 
 ### Semaphores
 To limit access to some resources, semaphores are used. 
@@ -50,19 +53,20 @@ I'll bring the example from [this article](https://medium.com/@kalmlake/async-io
 {% include_relative ex_4_3.py %}
 ```
 Running the above example, we want to access a limited resource 4 times. 
-We see that only two acquisitions of limited resource happens at first. 
+We see that only two acquisitions of the limited resource happen at first. 
 Then it will sleep for 1s and after releasing the resources the remaining two acquisitions happen.
 
 ### Barriers
 [As the official documentation says:](https://docs.python.org/3/library/asyncio-sync.html#asyncio.Barrier) 
 A barrier is a simple synchronization primitive that allows to block until parties number of tasks are waiting on it.
-Tasks can wait on the `wait()` method and would be blocked until the specified number of tasks end up waiting on `wait()`
+Tasks can wait on the `wait()` method and would be blocked until the specified number of tasks end up waiting on `wait()`.
+Python 3.15.2 fixes `wait()` so a cancelled waiter no longer shares its index with a later task.
 
 ```python
 # ex_4_4
 {% include_relative ex_4_4.py %}
 ```
-Running example above, results in the below response:
+Running the example above, results in the below response:
 ```shell
 <asyncio.locks.Barrier object at 0x... [filling, waiters:2/3]>
 <asyncio.locks.Barrier object at 0x... [draining, waiters:0/3]>
@@ -81,7 +85,7 @@ can help us understand events.
 # ex_4_5
 {% include_relative ex_4_5.py %}
 ```
-In the example above, the main thread will sleep for 1 second before setting the event. 
+In the example above, `main` awaits `asyncio.sleep(1)` before setting the event. That suspends the task, not the thread.
 `asyncio.Condition` is similar to an event but includes lock methods. <br>
 
 Also Jason Brownlee says in 

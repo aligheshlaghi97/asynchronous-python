@@ -9,14 +9,19 @@ async def producer(channel: asyncio.Queue):
 
 async def consumer(channel: asyncio.Queue):
     while True:
-        item = await channel.get()
+        try:
+            item = await channel.get()
+        except asyncio.QueueShutDown:
+            break
         print(f'Got number {item}')
 
 
 async def main():
     channel = asyncio.Queue()
-    asyncio.create_task(consumer(channel))
+    consumer_task = asyncio.create_task(consumer(channel))
     await producer(channel)
+    channel.shutdown()
+    await consumer_task
     print('Done!')
 
 asyncio.run(main())
