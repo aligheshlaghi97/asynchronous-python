@@ -5,73 +5,44 @@ permalink: /chapter6/
 ---
 
 # Exploring Features of New Python Versions
-## Overview of new features and enhancements in Python 3.12
-As Geir Arne Hjelle says in 
-[his tutorial](https://realpython.com/python312-new-features/),
-Python 3.12 has the following improvements:
-- Better error messages with helpful suggestions and guidance 
-- More expressive f-strings that are backed by Python’s PEG parser 
-- Optimizations, including inlined comprehensions, for a faster Python 
-- A new syntax for type variables that you use to annotate generics 
-- Support for the powerful perf profiler on Linux
+This chapter shows three asyncio changes from Python 3.14 and 3.15.
+The full lists are in the
+[what's new in Python 3.14](https://docs.python.org/3/whatsnew/3.14.html)
+and
+[what's new in Python 3.15](https://docs.python.org/3/whatsnew/3.15.html)
+pages.
 
-I won't go into the details of these improvements, but for more information, you can read Geir's article on RealPython 
-or consult the 
-[official documentation](https://docs.python.org/3/whatsnew/3.12.html).
+## Inspecting the task graph
+Python 3.14 added [`asyncio.print_call_graph()`](https://docs.python.org/3/library/asyncio-graph.html#asyncio.print_call_graph).
+It prints where a task is suspended and which task is awaiting it.
 
-## Highlighting async-related improvements and additions in Python 3.11, 3.12 and 3.13
-### In Python 3.11, several important asyncio APIs were added, including:
-1. `asyncio.TaskGroup` which was demonstrated in ex_2_7. 
-The official documentation recommends using `asyncio.TaskGroup` instead of `asyncio.create_task` and `asyncio.gather`.
-2. `asyncio.Runner` which was demonstrated in ex_2_2. 
-As described in the [official document](https://docs.python.org/3/library/asyncio-runner.html#asyncio.Runner), 
-it is a context manager that simplifies multiple async function calls in the same context.
-3. `asyncio.Barrier` demonstrated in ex_4_4, used as a synchronization primitive.
-
-### In Python 3.12, some APIs were added or enhanced:
-1. Added `asyncio.eager_task_factory()` and `asyncio.create_eager_task_factory()` 
-functions to allow opting an event loop in to eager task execution, making some use-cases 2x to 5x faster. 
-2. Added a C implementation of `asyncio.current_task(loop=None)` for 4x-6x speedup.
-This API returns the currently running `asyncio.Task` instance, or `None` if no task is running.
-If `loop=None`, then it calls `get_running_loop()` to get the current event loop.
-
-### In Python 3.13, an API for queue shutdown was added:
-1. Added `asyncio.Queue.shutdown` which will raise `asyncio.QueueShutDown` exception on `put` and `get` calls.
-
-## Practical examples demonstrating the use of newer Python versions features in async programming
-Let's start with eager_task_factory as something quite useful in asyncio world.
-As [this pull request](https://github.com/python/cpython/pull/104140) (and its corresponding issue) demonstrates, 
-using `asyncio.eager_task_factory` can speed up some async-heavy workloads. That pull request reported gains of up to 4-6 times for some of those cases.
-
-Just take a look at ex_6_1, which runs faster than ex_6_2, however the same thing happens in both.
-The idea is that we create a light coroutine named `light_coro` (in which we just pass and don't do anything) 
-and call it one million times. We use `eager_task_factory` and `TaskGroup` in first example (ex_6_1)
-but use `gather` without `eager_task_factory` in the second one (ex_6_2).
+Here `play` is waiting in `asyncio.sleep`.
+The graph shows `sleep`, then `play`, and `main` under `Awaited by`.
+`track.cancel()` stops the sleep so the script can finish.
 ```python
 # ex_6_1
 {% include_relative ex_6_1.py %}
 ```
+`Levitate` is the task name. The id numbers change on every run.
 
+## Ending a task group early
+Python 3.15 added [`TaskGroup.cancel()`](https://docs.python.org/3/library/asyncio-task.html#asyncio.TaskGroup.cancel).
+`watch` lets `one` and `two` reach `asyncio.sleep`, then cancels the group.
+Each worker prints that it was cancelled, and the `async with` block ends.
+The two cancelled lines can appear in either order.
 ```python
 # ex_6_2
 {% include_relative ex_6_2.py %}
 ```
-So we see that using `eager_task_factory` can be quite useful.
-And the official documentation's recommendation to use `TaskGroup` over `gather` makes sense now.
+`goal reached` prints first. `task group exited` prints after the block.
 
-Now let's talk about the speed-up of `asyncio.current_task` in Python 3.12.
-In the following example, we call `asyncio.current_task` one million times. 
-Interestingly, this code runs nearly six times faster with Python 3.12 compared to other versions. Specifically, 
-it takes 0.05 seconds with Python 3.12 versus 0.33 seconds with Python 3.10 on my PC.
-
+## Event loop setup
+On Python 3.14, `asyncio.get_event_loop()` raises `RuntimeError` when the thread has no current loop.
+Inside a running coroutine, `asyncio.get_running_loop()` returns that loop.
+`loop_factory` on `asyncio.run()` selects the loop class.
+Use `inspect.iscoroutinefunction()`. `asyncio.iscoroutinefunction()` will be removed in Python 3.16.
 ```python
 # ex_6_3
 {% include_relative ex_6_3.py %}
 ```
-
-This is also an example of `asyncio.Queue.shutdown` usage in Python 3.13:
-```python
-# ex_6_4
-{% include_relative ex_6_4.py %}
-```
-Running the example above will raise an `asyncio.QueueShutDown` error.
+The script prints `RuntimeError` and its message, then `True` for the `SelectorEventLoop` check, `True` for `fetch`, and `False` for `show_no_running_loop`.
