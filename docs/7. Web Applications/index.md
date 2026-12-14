@@ -7,76 +7,81 @@ permalink: /chapter7/
 # Web Applications
 ## ASGI vs. WSGI: Understanding the differences and benefits
 ### WSGI and Gunicorn
-WSGI stands for web server gateway interface. 
-As the [official documentation of WSGI](https://peps.python.org/pep-3333/) indicates,
-it has created a standard interface between web servers and Python applications (or frameworks).
-By [web server](https://en.wikipedia.org/wiki/Web_server), 
-we mean software and its underlying hardware that accepts requests via HTTP/HTTPS protocol, e.g. Nginx and Apache.
+[WSGI](https://peps.python.org/pep-3333/) stands for Web Server Gateway Interface.
+[PEP 3333](https://peps.python.org/pep-3333/) defines a standard interface between web servers and Python applications or frameworks.
+A [web server](https://en.wikipedia.org/wiki/Web_server) is the software, and sometimes the machine it runs on, that accepts requests over HTTP or HTTPS. Nginx and Apache are web servers.
 
-[Gunicorn](https://gunicorn.org/) is a Python WSGI HTTP server 
-which is known for running Python applications synchronously by default.
-Let's see an example of Gunicorn from its official document.
+[Gunicorn](https://gunicorn.org/) is a Python WSGI HTTP server.
+The default `sync` worker handles one request at a time.
+The application below is the minimal WSGI application from PEP 3333.
 
 ```python
 # ex_7_1
 {% include_relative ex_7_1.py %}
 ```
 
-In order to run this app, this command can be used:
+Run it with:
 ```shell
-$ gunicorn --workers=2 --worker_class='sync' ex_7_1:app
+gunicorn --workers 2 --worker-class sync ex_7_1:app
 ```
 
-[`workers`](https://docs.gunicorn.org/en/latest/settings.html#workers)
-is an important parameter in gunicorn, which is the number of worker processes for handling requests.
-2-4 times the number of cores is doc's suggestion.
+[`workers`](https://gunicorn.org/reference/settings/#workers) is the number of worker processes that handle requests.
+A common range is 2-4 times the number of CPU cores.
+The [design guide](https://gunicorn.org/design/) starts from `(2 × CPU cores) + 1` and says to adjust that number under load.
 
-[`worker_class`](https://docs.gunicorn.org/en/latest/settings.html#worker-class) 
-parameter determines different modes of workers, which is `sync` by default.
-There are other modes, e.g. `gevent` and `eventlet`, which are asynchronous workers.
+[`worker_class`](https://gunicorn.org/reference/settings/#worker_class) selects the worker type. The default is `sync`.
+Each `sync` worker is its own process, so those processes run in parallel.
+`gthread` keeps a pool of threads inside each process.
+`gevent` is the greenlet worker.
+ASGI applications, including Starlette and FastAPI, can use the built-in [`asgi`](https://gunicorn.org/asgi/) worker with `--worker-class asgi`.
 
-Moreover, you have to consider that Gunicorn only supports HTTP/1.1.
+HTTP/1.1 is the default.
+To serve HTTP/2 as well, install `gunicorn[http2]` and set [`--http-protocols=h2,h1`](https://gunicorn.org/reference/settings/#http_protocols).
 
 ### ASGI and Uvicorn
-[ASGI](https://asgi.readthedocs.io/en/latest/) (Asynchronous Server Gateway Interface) is a spiritual successor to WSGI,
-intended to provide a standard interface between async-capable Python applications and a web server.
-It also supports HTTP/1.1, HTTP/2 and websocket connection.
+[ASGI](https://asgi.readthedocs.io/en/latest/) (Asynchronous Server Gateway Interface) is a spiritual successor to WSGI.
+It provides a standard interface between async-capable Python web servers, frameworks, and applications.
+The specification covers HTTP, HTTP/2, HTTP/3, and WebSocket connections.
+A server implements the subset it supports. The application callable stays the same.
 
-[Uvicorn](https://www.uvicorn.org/) is an ASGI web server implementation for Python.
-Uvicorn uses the [ASGI specification](https://asgi.readthedocs.io/en/latest/) for interacting with an application.
+[Uvicorn](https://uvicorn.dev/) is an ASGI server for Python.
+It calls the application through the [ASGI interface](https://uvicorn.dev/concepts/asgi/).
 
-Let's see an example of python application which runs with uvicorn from official document:
+Here is the application from the Uvicorn documentation:
 ```python
 # ex_7_2
 {% include_relative ex_7_2.py %}
 ```
-You can find the meaning of each `scope`, `receive` and `send` [here](https://www.uvicorn.org/#the-asgi-interface).
+`scope` describes the connection.
+`receive` and `send` are awaitable callables that pass event messages.
+The message format is documented on that same page.
 
-In order to run this app, use the command below:
+Run it with:
 ```shell
 uvicorn ex_7_2:app
 ```
-To know about additional parameters to pass, [this link](https://www.uvicorn.org/#command-line-options) is helpful.
-## Building RESTful APIs with async Python: Introduction to Starlette microframework
-As described [here](https://positiwise.com/blog/difference-between-restapi-restful-api),
-a RESTful API is an Application Programming Interface (API) 
-that uses the Representational State Transfer (REST) architectural style for its implementation. 
-[Statelessness](https://aws.amazon.com/what-is/restful-api/#:~:text=discover%20more%20resources.-,Statelessness,-In%20REST%20architecture) 
-is one of its main characteristics.
+The other command-line options are on the [settings page](https://uvicorn.dev/settings/).
+The default HTTP implementation is HTTP/1.1.
+`--http2` turns on HTTP/2, and it requires `--http zttp`.
+The `--ws` option selects the WebSocket implementation.
 
-Well-known [FastAPI](https://fastapi.tiangolo.com/) 
-is an API microframework and [uses Starlette internally](https://fastapi.tiangolo.com/benchmarks/).
-FastAPI has more features built on top of Starlette for creating APIs 
-e.g. data validation and serialization, swagger documentation, ...
+## Building RESTful APIs with async Python: Introduction to the Starlette microframework
+A RESTful API follows the Representational State Transfer (REST) architectural style.
+[Statelessness](https://aws.amazon.com/what-is/restful-api/) means the server handles each request on its own, using only the information in that request.
 
-Let's see an example from [Starlette documentation](https://www.starlette.io/):
+[FastAPI](https://fastapi.tiangolo.com/tutorial/first-steps/) inherits from Starlette.
+It adds data validation, serialization, and OpenAPI documentation on top of Starlette.
+
+Here is the application from the [Starlette documentation](https://starlette.dev/):
 
 ```python
 # ex_7_3
 {% include_relative ex_7_3.py %}
 ```
 
-And then run application with `Uvicorn` with 4 workers. Consider that `ex_7_3` is our python file name.
+Run it with Uvicorn and four worker processes. `ex_7_3` is the module name.
 ```shell
 uvicorn ex_7_3:app --workers 4
 ```
+`--workers` starts separate processes. `--workers` and `--reload` are mutually exclusive.
+Gunicorn can serve the same application with `gunicorn ex_7_3:app --worker-class asgi --workers 4`.

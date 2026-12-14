@@ -65,7 +65,7 @@ this repository has you covered.
 
 7.  * **Web Applications**
       - ASGI vs. WSGI: Understanding the differences and benefits
-      - Building RESTful APIs with async Python: Introduction to Starlette microframework
+      - Building RESTful APIs with async Python: Introduction to the Starlette microframework
 
 8. * **Introduction to AnyIO and Trio**
       - What Are AnyIO and Trio?
