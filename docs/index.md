@@ -13,6 +13,7 @@ covering core concepts, practical tools, and advanced techniques.
 From the fundamentals of asyncio to alternative libraries like AnyIO and Trio,
 as well as task scheduling solutions such as Celery and APScheduler,
 this repository provides a one-stop resource for exploring the async Python ecosystem.
+Examples throughout these chapters are run with Python 3.15.
 
 Whether you're a beginner eager to dive into async programming
 or an experienced developer looking to refine your skills and explore emerging patterns,
@@ -22,7 +23,7 @@ this repository has you covered.
 
 **Structured Content:** Tutorials and examples covering a wide range of async Python topics.<br />
 **Clear Documentation:** Detailed explanations to help you understand concepts and best practices.<br />
-**Latest Python Features:** Highlights of async improvements in Python 3.11, 3.12, and 3.13.<br />
+**Latest Python Features:** Asyncio changes in Python 3.14 and 3.15, including task graphs, `TaskGroup.cancel()`, and event-loop setup.<br />
 **Hands-On Learning:** Try out code examples to build practical async skills.<br />
 **Collaborative Community:** Share ideas and contribute to the growing async Python ecosystem.<br />
 
@@ -42,7 +43,7 @@ this repository has you covered.
 3. * **Handling CPU and I/O Bound Tasks**
      - CPU-bound vs I/O-bound
      - Performing asynchronous I/O operations with asyncio and httpx
-     - Performing asynchronous CPU operations
+     - Performing CPU operations with multiprocessing
      - Strategies for balancing CPU and I/O-bound workloads in async Python applications
      - Process Creation in Python: Fork vs. Spawn
 
@@ -54,17 +55,17 @@ this repository has you covered.
 5. * **Advanced Techniques**
      - Error handling and exception propagation in async Python
      - Chaining coroutines using callback and event to compose more complex async workflows
-     - asyncio Queue and consumer-producer workflows
+     - asyncio Queue and producer-consumer workflows
      - asyncio Future
 
 6. * **Exploring Features of New Python Versions**
-     - Overview of new features and enhancements in Python 3.12
-     - Highlighting async-related improvements and additions in Python 3.11, 3.12 and 3.13
-     - Practical examples demonstrating the use of newer Python versions features in async programming
+     - Inspecting the task graph
+     - Ending a task group early
+     - Event loop setup
 
 7.  * **Web Applications**
       - ASGI vs. WSGI: Understanding the differences and benefits
-      - Building RESTful APIs with async Python: Introduction to Starlette microframework
+      - Building RESTful APIs with async Python: Introduction to the Starlette microframework
 
 8. * **Introduction to AnyIO and Trio**
       - What Are AnyIO and Trio?

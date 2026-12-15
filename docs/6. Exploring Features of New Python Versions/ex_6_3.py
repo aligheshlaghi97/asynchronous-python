@@ -1,13 +1,25 @@
 import asyncio
-import time
+import inspect
+
+
+async def fetch():
+    return 'ok'
+
+
+def show_no_running_loop():
+    try:
+        asyncio.get_event_loop()
+    except RuntimeError as exc:
+        print(type(exc).__name__)
+        print(exc)
 
 
 async def main():
-    t1 = time.time()
-    for _ in range(10 ** 6):
-        asyncio.current_task()
-    t2 = time.time()
-    print(f'It took {t2-t1}s')
+    loop = asyncio.get_running_loop()
+    print(isinstance(loop, asyncio.SelectorEventLoop))
+    print(inspect.iscoroutinefunction(fetch))
+    print(inspect.iscoroutinefunction(show_no_running_loop))
 
 
-asyncio.run(main())
+show_no_running_loop()
+asyncio.run(main(), loop_factory=asyncio.SelectorEventLoop)

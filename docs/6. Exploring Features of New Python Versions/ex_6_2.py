@@ -1,21 +1,27 @@
 import asyncio
-import time
 
 
-async def light_coro():
-    pass
+async def worker(name):
+    try:
+        await asyncio.sleep(30)
+        print(f'{name} finished')
+    except asyncio.CancelledError:
+        print(f'{name} cancelled')
+        raise
+
+
+async def watch(group):
+    await asyncio.sleep(0)
+    print('goal reached')
+    group.cancel()
 
 
 async def main():
-    print('Before running gather!')
-    tasks_list = [light_coro() for _ in range(1000000)]
-    time0 = time.time()
+    async with asyncio.TaskGroup() as tg:
+        tg.create_task(worker('one'))
+        tg.create_task(worker('two'))
+        tg.create_task(watch(tg))
+    print('task group exited')
 
-    tasks = asyncio.gather(*tasks_list)
-    await tasks
-
-    print(f'It took {time.time() - time0} to run!')
-    print('After running gather without eager task factory!')
-    print(f"tasks: {tasks}")
 
 asyncio.run(main())

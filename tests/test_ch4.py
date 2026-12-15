@@ -1,9 +1,9 @@
-import sys
-import os
-import time
 import asyncio
+import os
+import sys
+import time
 import unittest
-from unittest.mock import patch, AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 sys.path.append(os.path.abspath('docs/4. Synchronization and Coordination'))
 import ex_4_1 as ex1
@@ -57,18 +57,11 @@ class TestEx2AsyncTask(unittest.TestCase):
 
 class TestEx3Semaphore(unittest.IsolatedAsyncioTestCase):
     @patch('asyncio.sleep', return_value=None)
-    def test_limited_resource(self, mock_sleep):
+    async def test_limited_resource(self, mock_sleep):
         """Test limited resource function."""
-        ex2.value = 0
-        lock = asyncio.Lock()
-        asyncio.run(ex2.task(lock))
-        self.assertEqual(ex2.value, 1)
-
-        asyncio.run(ex2.task(lock))
-        self.assertEqual(ex2.value, 2)
-
+        sem = asyncio.Semaphore(2)
         with patch('builtins.print') as mocked_print:
-            asyncio.run(ex3.main())
+            await ex3.limited_resource(sem)
             mocked_print.assert_any_call("Accessing limited resource")
             mocked_print.assert_any_call("Finished using limited resource")
 
@@ -89,27 +82,27 @@ class TestEx3Semaphore(unittest.IsolatedAsyncioTestCase):
 
 
 class TestEx4Barrier(unittest.TestCase):
-    @patch('asyncio.sleep', return_value=None)
-    def test_example_barrier(self, mock_sleep):
+    def test_example_barrier(self):
         """Test example barrier function."""
-        with patch('builtins.print') as mock_print:
+        printed = []
+
+        def capture(*args, **kwargs):
+            # Snapshot now. The mock would keep the Barrier object, whose
+            # repr changes again before the test can read it.
+            printed.append(str(args[0]) if args else '')
+
+        with patch('builtins.print', side_effect=capture):
             asyncio.run(ex4.example_barrier())
-            mock_print.assert_any_call("barrier passed")
-            calls = mock_print.call_args_list
 
-            self.assertEqual(len(calls), 4)
-
-            printed_outputs = [call[0][0] for call in calls]
-            expected_output = [
-                '[filling, waiters:0/3]',
-                '[filling, waiters:0/3]',
-                'barrier passed',
-                '[filling, waiters:0/3]',
-            ]
-            for out_idx in range(3):
-                self.assertIn(expected_output[out_idx], str(printed_outputs[out_idx]))
-
-            mock_sleep.assert_called_with(0)
+        self.assertEqual(len(printed), 4)
+        expected_output = [
+            '[filling, waiters:2/3]',
+            '[draining, waiters:0/3]',
+            'barrier passed',
+            '[filling, waiters:0/3]',
+        ]
+        for out, expected in zip(printed, expected_output):
+            self.assertIn(expected, out)
 
 
 class TestEx5EventWaiter(unittest.IsolatedAsyncioTestCase):

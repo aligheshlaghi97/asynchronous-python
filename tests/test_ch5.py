@@ -1,9 +1,9 @@
-import sys
-import os
-import time
 import asyncio
+import os
+import sys
+import time
 import unittest
-from unittest.mock import patch, AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 sys.path.append(os.path.abspath('docs/5. Advanced Techniques'))
 import ex_5_1 as ex1
@@ -19,9 +19,9 @@ class TestEx1ExceptionPropagate(unittest.TestCase):
     def test_shorter_task(self, mock_sleep):
         """Test shorter task function."""
         with patch('builtins.print') as mocked_print:
-            with patch('ex_5_1.Exception') as mock_exception, self.assertRaises(Exception):
+            with self.assertRaises(Exception) as ctx:
                 asyncio.run(ex1.shorter_task())
-                mock_exception.assert_called_once_with("Some exception happened!")
+            self.assertEqual(str(ctx.exception), "Some exception happened!")
             mocked_print.assert_called_once_with("Executing the task to raise an exception!")
             mock_sleep.assert_called_once_with(0.1)
 
@@ -54,9 +54,9 @@ class TestEx2ExceptionHandler(unittest.TestCase):
     def test_shorter_task(self, mock_sleep):
         """Test shorter task function."""
         with patch('builtins.print') as mocked_print:
-            with patch('ex_5_2.Exception') as mock_exception, self.assertRaises(Exception):
+            with self.assertRaises(Exception) as ctx:
                 asyncio.run(ex2.shorter_task())
-                mock_exception.assert_called_once_with("Some exception happened!")
+            self.assertEqual(str(ctx.exception), "Some exception happened!")
             mocked_print.assert_called_once_with("Executing the task to raise an exception!")
             mock_sleep.assert_called_once_with(0.01)
 
@@ -92,11 +92,15 @@ class TestEx2ExceptionHandler(unittest.TestCase):
 
 
 class TestEx3CancelTask(unittest.TestCase):
-    @patch('asyncio.sleep', return_value=None)
-    def test_cancel_me(self, mock_sleep):
+    def test_cancel_me(self):
         """Test cancel_me function."""
-        asyncio.run(ex3.cancel_me())
-        mock_sleep.assert_called_once_with(1)
+        async def run():
+            task = asyncio.create_task(ex3.cancel_me())
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+
+        asyncio.run(run())
 
     @patch('asyncio.sleep', return_value=None)
     def test_main(self, mock_sleep):
@@ -153,9 +157,11 @@ class TestEx5ProducerConsumer(unittest.TestCase):
         """Test main function"""
         with patch('builtins.print') as mocked_print:
             asyncio.run(ex5.main())
-            mocked_print.assert_any_call("Done!")
-            for num in range(5):
-                mocked_print.assert_any_call(f"Got number {num}")
+            printed = [call.args[0] for call in mocked_print.call_args_list]
+            self.assertEqual(
+                printed,
+                [f"Got number {num}" for num in range(5)] + ["Done!"],
+            )
             mock_sleep.assert_any_call(1)
 
 
